@@ -27,10 +27,30 @@ jobs:
             flutter create --platforms=android --org com.example --project-name safe_text_encryptor .
           fi
 
-      - name: Upgrade Gradle wrapper for Java 17
+      - name: Fix NDK, Gradle, and Kotlin versions
         run: |
           sed -i 's/gradle-[0-9.]*-/gradle-8.7-/g' android/gradle/wrapper/gradle-wrapper.properties
-          sed -i 's/com.android.application" version "[0-9.]*"/com.android.application" version "8.3.2"/g' android/settings.gradle || true
+
+          if grep -q "org.jetbrains.kotlin.android" android/settings.gradle; then
+            sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "1.9.24"/g' android/settings.gradle
+            sed -i 's/id "com.android.application" version "[^"]*"/id "com.android.application" version "8.3.2"/g' android/settings.gradle
+          fi
+
+          if grep -q "ext.kotlin_version" android/build.gradle; then
+            sed -i "s/ext.kotlin_version = '[^']*'/ext.kotlin_version = '1.9.24'/g" android/build.gradle
+          fi
+
+          python3 - <<'EOF'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          text = p.read_text()
+          if "ndkVersion" in text:
+              import re
+              text = re.sub(r'ndkVersion\s+["\'][^"\']+["\']', 'ndkVersion "25.1.8937393"', text)
+          else:
+              text = text.replace("android {\n", 'android {\n    ndkVersion "25.1.8937393"\n', 1)
+          p.write_text(text)
+          EOF
 
       - run: flutter pub get
 
