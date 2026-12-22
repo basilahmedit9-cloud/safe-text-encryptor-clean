@@ -11,6 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
@@ -21,6 +26,11 @@ jobs:
           if [ ! -d "android" ]; then
             flutter create --platforms=android --org com.example --project-name safe_text_encryptor .
           fi
+
+      - name: Upgrade Gradle wrapper for Java 17
+        run: |
+          sed -i 's/gradle-[0-9.]*-/gradle-8.7-/g' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's/com.android.application" version "[0-9.]*"/com.android.application" version "8.3.2"/g' android/settings.gradle || true
 
       - run: flutter pub get
 
